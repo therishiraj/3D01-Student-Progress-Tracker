@@ -1,9 +1,10 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import 'dotenv/config';
 
 const firebaseConfig = {
-  apiKey: process.env.VITE_FIREBASE_API_KEY || 'AIzaSyBQb-zRobi3wRUmdMowjIEB42JZfetoEzo',
+  apiKey: process.env.VITE_FIREBASE_API_KEY,
   authDomain: 'sprs-lpu.firebaseapp.com',
   databaseURL: 'https://sprs-lpu-default-rtdb.firebaseio.com',
   projectId: 'sprs-lpu',
