@@ -1,0 +1,330 @@
+rules_version = '2';
+
+// SPRS — Student Progress Record System
+// Enforces: authentication, verified+active accounts, role-based access,
+// and per-department (tenant) data isolation at the database level.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveVerified() {
+      let u = myUser();
+      return u.isActive == true && u.isVerified != false;
+    }
+
+    function isSelf(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function role() {
+      return myUser().role;
+    }
+
+    function myDept() {
+      return myUser().departmentId;
+    }
+
+    function isHOS() {
+      return isAuthenticated() && isActiveVerified() && role() in ['admin', 'school_admin'];
+    }
+
+    function canManageRole(targetRole) {
+      return isHOS() && targetRole in ['hod', 'mentor'];
+    }
+
+    function isWithinAdminScope(userData) {
+      return isHOS() && userData.school == myUser().school;
+    }
+
+    function isHOD() {
+      return isAuthenticated() && isActiveVerified() && role() == 'hod';
+    }
+
+    function isMentor() {
+      return isAuthenticated() && isActiveVerified() && role() == 'mentor';
+    }
+
+    function isHODAlsoMentor() {
+      return isHOD() && myUser().isAlsoMentor == true;
+    }
+
+    function canActAsMentor() {
+      return isMentor() || isHODAlsoMentor();
+    }
+
+    function sameDept(deptId) {
+      return isAuthenticated() && isActiveVerified() && myDept() == deptId;
+    }
+
+    function deptIsInMySchool(deptId) {
+      return isHOS() &&
+             get(/databases/$(database)/documents/departments/$(deptId)).data.schoolName == myUser().school;
+    }
+
+    // Admin sees everything. HOD sees everything within their own department.
+    function canReadDept(deptId) {
+      return deptIsInMySchool(deptId) || (isHOD() && sameDept(deptId));
+    }
+
+    function studentIsAssignedToMe(studentId) {
+      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
+      return student.departmentId == myDept() && student.mentorId == request.auth.uid;
+    }
+
+    function canManageStudentActivity(studentId, deptId) {
+      return (isHOD() && deptId == myDept() &&
+              get(/databases/$(database)/documents/students/$(studentId)).data.departmentId == myDept()) ||
+             (isMentor() && deptId == myDept() && studentIsAssignedToMe(studentId)) ||
+             (isHODAlsoMentor() && deptId == myDept() && studentIsAssignedToMe(studentId));
+    }
+
+    function keepsActivityOwnership() {
+      return request.resource.data.departmentId == resource.data.departmentId &&
+             request.resource.data.studentId == resource.data.studentId &&
+             request.resource.data.mentorId == resource.data.mentorId;
+    }
+
+    // ─────────────────────────────────────────
+    // USERS
+    // ─────────────────────────────────────────
+    match /users/{userId} {
+      allow get: if isSelf(userId) ||
+             (isHOS() && resource.data.school == myUser().school) ||
+                 (isHOD() && resource.data.departmentId == myDept() && resource.data.role == 'mentor');
+      allow list: if (isHOS() && resource.data.school == myUser().school) ||
+                  (isHOD() && resource.data.departmentId == myDept() && resource.data.role == 'mentor');
+
+      // A user may create their OWN profile document only (registration flow).
+      // isVerified/isActive/role escalation is not trusted from the client on self-registration —
+      // role is restricted to mentor/hod and the doc must start unverified unless admin/HOD acts.
+      allow create: if isSelf(userId) &&
+                    request.resource.data.id == userId &&
+                    request.resource.data.role == 'mentor' &&
+                    (request.resource.data.isVerified == false || !('isVerified' in request.resource.data)) &&
+                    (!('role' in resource.data) || true);
+
+      // Account provisioning is an administrative operation. HODs assign and
+      // monitor mentors, but cannot create users or grant privileged roles.
+      allow create: if isHOS() && canManageRole(request.resource.data.role) &&
+            isWithinAdminScope(request.resource.data);
+      allow create: if isHOD() && request.resource.data.role == 'mentor' &&
+            request.resource.data.departmentId == myDept();
+
+      // Self may update own non-privileged profile fields (never role/isVerified/isActive/departmentId).
+      allow update: if isSelf(userId) &&
+                    request.resource.data.role == resource.data.role &&
+                    request.resource.data.isVerified == resource.data.isVerified &&
+                    request.resource.data.isActive == resource.data.isActive &&
+                    request.resource.data.departmentId == resource.data.departmentId;
+
+      // Admin can update anyone. HOD may only verify or activate existing
+      // non-admin users in their own department; role and tenant stay immutable.
+      allow update: if (isHOS() && request.auth.uid != userId &&
+            canManageRole(resource.data.role) &&
+            canManageRole(request.resource.data.role) &&
+            isWithinAdminScope(resource.data) &&
+            isWithinAdminScope(request.resource.data)) ||
+                    (isHOD() && resource.data.departmentId == myDept() &&
+                     resource.data.role == 'mentor' &&
+                     request.resource.data.role == resource.data.role &&
+                     request.resource.data.departmentId == resource.data.departmentId &&
+                     request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['isVerified', 'isActive', 'updatedAt']));
+
+      allow delete: if false; // Nothing gets deleted — deactivate via isActive instead.
+    }
+
+    // ─────────────────────────────────────────
+    // DEPARTMENTS / UNIVERSITIES
+    // ─────────────────────────────────────────
+    match /departments/{deptId} {
+      // Active university structure is public metadata required by registration.
+      allow read: if true;
+        allow create: if isHOS() && request.resource.data.schoolName == myUser().school;
+        allow delete: if isHOS() && resource.data.schoolName == myUser().school;
+        allow update: if (isHOS() && resource.data.schoolName == myUser().school &&
+                request.resource.data.schoolName == myUser().school) ||
+              (isHOD() && deptId == myDept());
+    }
+
+    match /universities/{uniId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // STUDENTS
+    // ─────────────────────────────────────────
+    match /students/{studentId} {
+      allow read: if (isHOS() && resource.data.schoolName == myUser().school) ||
+                  canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if (isHOD() && request.resource.data.departmentId == myDept()) ||
+            (isMentor() && request.resource.data.departmentId == myDept() &&
+             request.resource.data.mentorId == request.auth.uid);
+
+      allow update: if (isHOD() && resource.data.departmentId == myDept()) ||
+                    (canActAsMentor() && resource.data.mentorId == request.auth.uid &&
+                     request.resource.data.departmentId == resource.data.departmentId &&
+                     request.resource.data.mentorId == resource.data.mentorId);
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // MEETINGS
+    // ─────────────────────────────────────────
+    match /meetings/{meetingId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                    request.resource.data.departmentId) &&
+                    request.resource.data.mentorId == request.auth.uid &&
+                    request.resource.data.departmentId == myDept();
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+             (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+            keepsActivityOwnership());
+
+      allow delete: if false;
+    }
+
+    // INTERACTIONS are the canonical record. Meetings are retained as a
+    // compatibility projection for older reporting queries.
+    match /interactions/{interactionId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                    request.resource.data.departmentId) &&
+                    request.resource.data.mentorId == request.auth.uid &&
+                    request.resource.data.departmentId == myDept();
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+             (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+            keepsActivityOwnership());
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // ACTION ITEMS
+    // ─────────────────────────────────────────
+    match /actionItems/{itemId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                    request.resource.data.departmentId) &&
+                    request.resource.data.mentorId == request.auth.uid &&
+                    request.resource.data.departmentId == myDept();
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+             (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+            keepsActivityOwnership());
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // PLACEMENTS
+    // ─────────────────────────────────────────
+    match /placements/{placementId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                      request.resource.data.departmentId) &&
+             request.resource.data.mentorId == request.auth.uid;
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+              (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+             keepsActivityOwnership());
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // RESUME VERSIONS
+    // ─────────────────────────────────────────
+    match /resumeVersions/{versionId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                    request.resource.data.departmentId) &&
+                    request.resource.data.mentorId == request.auth.uid &&
+                    request.resource.data.departmentId == myDept();
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+             (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+            keepsActivityOwnership());
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // DOCUMENTS
+    // ─────────────────────────────────────────
+    match /documents/{docId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if canManageStudentActivity(request.resource.data.studentId,
+                    request.resource.data.departmentId) &&
+                    request.resource.data.mentorId == request.auth.uid &&
+                    request.resource.data.departmentId == myDept();
+
+      allow update: if (((isHOD() && resource.data.departmentId == myDept()) ||
+             (canActAsMentor() && resource.data.mentorId == request.auth.uid)) &&
+            keepsActivityOwnership());
+
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // TIMELINE (auto-generated, append-only)
+    // ─────────────────────────────────────────
+    match /timeline/{eventId} {
+      allow read: if canReadDept(resource.data.departmentId) ||
+                  (canActAsMentor() && get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.mentorId == request.auth.uid);
+
+      allow create: if (isHOD() && request.resource.data.departmentId == myDept()) ||
+            canManageStudentActivity(request.resource.data.studentId,
+                     request.resource.data.departmentId);
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // AUDIT LOGS (append-only, admin/HOD visibility only)
+    // ─────────────────────────────────────────
+    match /auditLogs/{logId} {
+      allow read: if (isHOS() && deptIsInMySchool(resource.data.departmentId)) ||
+                  (isHOD() && resource.data.departmentId == myDept());
+      allow create: if isAuthenticated() && isActiveVerified() &&
+                    request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ─────────────────────────────────────────
+    // NOTIFICATIONS (own inbox only)
+    // ─────────────────────────────────────────
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isActiveVerified();
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}

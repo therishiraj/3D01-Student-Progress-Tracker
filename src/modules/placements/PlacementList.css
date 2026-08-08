@@ -1,0 +1,321 @@
+/* ================================================================
+   PLACEMENT LIST — Full Page Layout
+   All utility classes scoped here + proper full-page grid structure
+   ================================================================ */
+
+.placement-list-container {
+  display: grid;
+  gap: 16px;
+}
+
+/* ── Page Header ─────────────────────────────────────────────── */
+.placement-list-container .page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+
+.placement-list-container .page-title {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.placement-list-container .page-subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ── Card (standalone) ──────────────────────────────────────── */
+.placement-list-container .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.placement-list-container .card-body {
+  padding: 16px;
+}
+
+/* ── Grid Utilities ─────────────────────────────────────────── */
+.placement-list-container .pl-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.placement-list-container .pl-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.placement-list-container .pl-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+/* ── Table Container ────────────────────────────────────────── */
+.placement-list-container .table-container {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+/* ── Empty State ────────────────────────────────────────────── */
+.placement-list-container .pl-empty {
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.placement-list-container .pl-empty-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+  color: var(--line);
+}
+
+.placement-list-container .pl-empty-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.placement-list-container .pl-empty-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ── Loading Spinner ────────────────────────────────────────── */
+.pl-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.pl-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--line);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: pl-spin 0.7s linear infinite;
+}
+
+@keyframes pl-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Text Sizes ─────────────────────────────────────────────── */
+.placement-list-container .pl-2xs { font-size: 10px; }
+.placement-list-container .pl-3xs { font-size: 9px; }
+
+/* ── Row Styles ─────────────────────────────────────────────── */
+.placement-list-container tr { cursor: pointer; }
+
+/* ── Filter / Search Bar ────────────────────────────────────── */
+.placement-list-container .search-box { position: relative; flex: 1 1 280px; }
+.placement-list-container .search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.placement-list-container .search-input { padding-left: 36px; }
+
+/* ── Stat Bar ───────────────────────────────────────────────── */
+.pl-stat-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.pl-stat-bar-cell {
+  padding: 10px 12px;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+
+.pl-stat-bar-cell:last-child { border-right: none; }
+
+.pl-stat-value {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text);
+}
+
+.pl-stat-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ── Dept Card (click-to-expand) ────────────────────────────── */
+.pl-dept-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.pl-dept-card:hover {
+  border-color: var(--primary);
+}
+
+.pl-dept-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  background: var(--surface);
+  border: none;
+  width: 100%;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.pl-dept-header:hover {
+  background: var(--surface-soft, #f8fafc);
+}
+
+.pl-dept-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(234, 88, 12, 0.08);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.pl-dept-expand-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+/* ── Company Dept card (inside company analytics drill-down) ── */
+.pl-company-dept-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pl-dept-expand-btn {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft, #f1f5f9);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.12s;
+  white-space: nowrap;
+}
+
+.pl-dept-expand-btn:hover,
+.pl-dept-expand-btn.active {
+  background: rgba(234, 88, 12, 0.08);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* ── Student row in dept expand ─────────────────────────────── */
+.pl-student-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--surface-soft, #f8fafc);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+  gap: 8px;
+}
+
+.pl-student-item:hover {
+  border-color: var(--primary);
+  background: rgba(234, 88, 12, 0.04);
+}
+
+/* ── Offer rate colors ──────────────────────────────────────── */
+.pl-rate-good    { color: #047857; font-weight: 800; }
+.pl-rate-medium  { color: #d97706; font-weight: 800; }
+.pl-rate-low     { color: var(--muted); font-weight: 700; }
+
+/* ── Error Alert ────────────────────────────────────────────── */
+.pl-error-bar {
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── Modal ──────────────────────────────────────────────────── */
+.placement-entry-modal {
+  width: min(680px, calc(100vw - 30px));
+  max-height: 90vh;
+  overflow: auto;
+  border-top: 4px solid var(--primary);
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .placement-list-container .pl-grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .pl-stat-bar { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 620px) {
+  .placement-list-container .page-header,
+  .placement-list-container .pl-grid-2,
+  .placement-list-container .pl-grid-3,
+  .placement-list-container .pl-grid-4 {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .placement-list-container .page-header { padding: 16px; }
+  .pl-dept-header { padding: 12px 14px; }
+  .pl-stat-bar { grid-template-columns: repeat(2, 1fr); }
+}

@@ -1,0 +1,92 @@
+{
+  "indexes": [
+    { "collectionGroup": "students", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "schoolName", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "departments", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "schoolName", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "students", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" },
+      { "fieldPath": "name", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "students", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" },
+      { "fieldPath": "name", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "meetings", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "meetingDate", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "meetings", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "meetingDate", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "meetings", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "meetingDate", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "meetings", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "meetingDate", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "placements", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "placements", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "placements", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "actionItems", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "resumeVersions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "version", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "documents", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "mentorId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "timeline", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "studentId", "order": "ASCENDING" },
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "createdAt", "order": "DESCENDING" }
+    ]},
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" },
+      { "fieldPath": "name", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "role", "order": "ASCENDING" },
+      { "fieldPath": "isActive", "order": "ASCENDING" }
+    ]},
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "departmentId", "order": "ASCENDING" },
+      { "fieldPath": "role", "order": "ASCENDING" }
+    ]}
+  ],
+  "fieldOverrides": []
+}

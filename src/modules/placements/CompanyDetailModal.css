@@ -1,0 +1,178 @@
+/* ═══════════════════════════════════════════════
+   SPRS — Company Detail Modal & Candidate Journey Popup
+   ═══════════════════════════════════════════════ */
+
+.company-modal-container {
+  max-width: 1040px;
+  width: 95%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 0;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+}
+
+.company-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--gray-50);
+}
+
+[data-theme="dark"] .company-modal-header {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.company-modal-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--primary-50);
+  color: #f58220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="dark"] .company-modal-icon {
+  background: rgba(245, 130, 32, 0.15);
+  color: #FB923C;
+}
+
+.company-modal-body {
+  padding: 24px 28px;
+}
+
+.funnel-container {
+  background: var(--gray-50);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+}
+
+[data-theme="dark"] .funnel-container {
+  background: rgba(15, 23, 42, 0.4);
+}
+
+.funnel-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.funnel-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.funnel-stage-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.funnel-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.funnel-stage-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--primary-600);
+}
+
+.funnel-arrow {
+  color: var(--gray-400);
+}
+
+.funnel-stage-count {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--text-main);
+  line-height: 1.1;
+}
+
+/* Candidate Interview Journey Modal */
+.candidate-journey-modal {
+  max-width: 640px;
+  width: 92%;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+.journey-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.journey-stage-box {
+  background: var(--gray-50);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  text-align: center;
+}
+
+.journey-stage-box.cleared {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+}
+
+.journey-stage-box.current {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+}
+
+.journey-stage-box.failed {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+[data-theme="dark"] .journey-stage-box.cleared {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="dark"] .journey-stage-box.current {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+[data-theme="dark"] .journey-stage-box.failed {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.journey-stage-number {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.journey-stage-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 2px 0;
+}
+
+.journey-stage-status {
+  font-size: 0.72rem;
+}
