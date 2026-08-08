@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -15,12 +15,54 @@ import {
 import './StudentForm.css';
 
 const FORM_TABS = [
-  { id: 'personal', label: '1. Identity & Personal', icon: User },
-  { id: 'family', label: '2. Family & Contacts', icon: Shield },
-  { id: 'academics', label: '3. Academics & Standing', icon: GraduationCap },
-  { id: 'qualifications', label: '4. Qualifications', icon: FileText },
-  { id: 'placement', label: '5. Placement & Drives', icon: Briefcase },
+  {
+    id: 'personal', label: '1. Identity & Personal', icon: User,
+    fields: ['name', 'registrationNo', 'gender', 'dob', 'bloodGroup', 'categoryCode', 'email', 'phone', 'permanentAddress', 'correspondingAddress'],
+  },
+  {
+    id: 'family', label: '2. Family & Contacts', icon: Shield,
+    fields: ['fatherName', 'fatherPhone', 'fatherOccupation', 'fatherEducation', 'motherName', 'motherPhone', 'motherOccupation', 'motherEducation', 'parentRelation', 'parentContact', 'parentEmail'],
+  },
+  {
+    id: 'academics', label: '3. Academics & Standing', icon: GraduationCap,
+    fields: ['program', 'degreeName', 'semester', 'batch', 'section', 'programDuration', 'cgpa', 'attendance', 'backlogCount', 'studyMode', 'mentorId'],
+  },
+  {
+    id: 'qualifications', label: '4. Qualifications', icon: FileText,
+    fields: ['tenthBoard', 'tenthYear', 'tenthMarks', 'twelfthBoard', 'twelfthYear', 'twelfthMarks', 'graduationUniversity', 'graduationYear', 'graduationMarks'],
+  },
+  {
+    id: 'placement', label: '5. Placement & Drives', icon: Briefcase,
+    fields: ['placementStatus', 'placementId', 'opportunityStartDate', 'companiesSelectedIn', 'drivesRegistered', 'drivesParticipated', 'selectedCount', 'skills', 'leetCodeUrl', 'githubUrl', 'linkedinUrl'],
+  },
 ];
+
+// Fields that must be filled before the record can be saved (see `required` on their inputs below).
+// Kept in sync with every label in the form that carries a trailing "*".
+const REQUIRED_FIELDS = ['name', 'registrationNo', 'gender', 'dob', 'email', 'phone', 'parentContact'];
+
+// A record is "filled" for progress-tracking purposes if it holds a non-empty, non-default value.
+// Numeric fields that default to 0 (backlogCount, drivesRegistered, etc.) are treated as unfilled
+// until the mentor actively sets them, so the tab badge reflects real progress, not just defaults.
+function isFieldFilled(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === 'string') return value.trim() !== '';
+  if (typeof value === 'number') return value !== 0;
+  return Boolean(value);
+}
+
+// Draft is only ever saved for the "Add New Student" flow — edit mode redirects to the
+// StudentRecord inline editor before this component renders, so there's no risk of collision.
+const DRAFT_STORAGE_KEY = 'sprs.newStudentDraft.v1';
+
+function formatDraftTimestamp(ts) {
+  if (!ts) return '';
+  const diffMinutes = Math.round((Date.now() - ts) / 60000);
+  if (diffMinutes < 1) return 'moments ago';
+  if (diffMinutes === 1) return '1 minute ago';
+  if (diffMinutes < 60) return `${diffMinutes} minutes ago`;
+  return new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 export default function StudentForm() {
   const { studentId } = useParams();
@@ -204,6 +246,60 @@ export default function StudentForm() {
   const [error, setError] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
 
+  // ── Draft auto-save state ──────────────────────────────────────────────
+  // Read any leftover draft synchronously via a lazy initializer (rather than an effect) so
+  // there's no extra render, and no "setState during an effect" cascade to worry about.
+  const [pendingDraft] = useState(() => { // { data, savedAt } found in localStorage on mount
+    if (isEditMode) return null;
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const hasRealContent = parsed?.data && Object.entries(parsed.data).some(
+        ([key, value]) => key !== 'mentorId' && key !== 'mentorName' && key !== 'departmentId' && key !== 'departmentName' && isFieldFilled(value)
+      );
+      return hasRealContent ? parsed : null;
+    } catch (err) {
+      console.error('Failed to read saved draft:', err);
+      return null;
+    }
+  });
+  const [showDraftBanner, setShowDraftBanner] = useState(() => pendingDraft !== null);
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const skipNextAutosave = useRef(true); // don't write a draft on the very first render
+
+  // Debounced auto-save: while the mentor is filling the "Add New Student" form,
+  // silently persist their progress so a closed tab or dropped connection doesn't lose it.
+  useEffect(() => {
+    if (isEditMode || showDraftBanner) return;
+    if (skipNextAutosave.current) {
+      skipNextAutosave.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ data: formData, savedAt: Date.now() }));
+        setLastSavedAt(Date.now());
+      } catch (err) {
+        console.error('Failed to auto-save draft:', err);
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [formData, isEditMode, showDraftBanner]);
+
+  function restoreDraft() {
+    if (pendingDraft?.data) {
+      setFormData(prev => ({ ...prev, ...pendingDraft.data }));
+      setLastSavedAt(pendingDraft.savedAt);
+    }
+    setShowDraftBanner(false);
+  }
+
+  function discardDraft() {
+    try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (err) { console.error('Failed to clear draft:', err); }
+    setShowDraftBanner(false);
+  }
+
   const handlePhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -329,6 +425,7 @@ export default function StudentForm() {
         navigate(`/students/${studentId}`);
       } else {
         const newId = await addStudent(payload, userProfile);
+        try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (err) { console.error('Failed to clear draft:', err); }
         navigate(`/students/${newId}`);
       }
     } catch (err) {
@@ -362,7 +459,15 @@ export default function StudentForm() {
           <h1 className="text-xl font-black text-main flex items-center gap-2">
             {isEditMode ? 'Edit Student Profile' : 'Add New Student'}
           </h1>
-          <p className="text-xs text-muted">Complete student identity, family, academics, and placement details</p>
+          <p className="text-xs text-muted">
+            Complete student identity, family, academics, and placement details
+            {!isEditMode && <span className="required-field-legend"> · <span className="text-danger font-bold">*</span> required to save</span>}
+          </p>
+          {!isEditMode && lastSavedAt && !showDraftBanner && (
+            <p className="text-3xs text-muted draft-saved-indicator">
+              <Check size={11} /> Draft auto-saved {formatDraftTimestamp(lastSavedAt)}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -416,11 +521,30 @@ export default function StudentForm() {
         </div>
       )}
 
+      {showDraftBanner && (
+        <div className="draft-restore-banner">
+          <div className="flex items-center gap-2">
+            <Layers size={16} className="flex-shrink-0" />
+            <span>
+              You have an unsaved draft from <strong>{formatDraftTimestamp(pendingDraft?.savedAt)}</strong>. Restore it and pick up where you left off?
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button type="button" className="btn btn-lpu btn-xs font-bold" onClick={restoreDraft}>Restore Draft</button>
+            <button type="button" className="btn btn-ghost btn-xs font-bold" onClick={discardDraft}>Discard</button>
+          </div>
+        </div>
+      )}
+
       {/* STEPPER TABS NAVIGATION BAR */}
       <nav className="mockup-stepper-tabs">
         {FORM_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
+          const filledCount = tab.fields.filter(f => isFieldFilled(formData[f])).length;
+          const totalCount = tab.fields.length;
+          const isComplete = filledCount === totalCount;
+          const missingRequired = tab.fields.some(f => REQUIRED_FIELDS.includes(f) && !isFieldFilled(formData[f]));
           return (
             <button
               key={tab.id}
@@ -430,6 +554,12 @@ export default function StudentForm() {
             >
               <span className="tab-step-icon"><Icon size={14} /></span>
               <span className="tab-step-label">{tab.label}</span>
+              <span
+                className={`tab-completion-badge ${isComplete ? 'complete' : ''} ${missingRequired ? 'needs-required' : ''}`}
+                title={missingRequired ? 'Has required fields still empty' : `${filledCount} of ${totalCount} fields filled`}
+              >
+                {isComplete ? <Check size={11} /> : `${filledCount}/${totalCount}`}
+              </span>
             </button>
           );
         })}
@@ -613,7 +743,7 @@ export default function StudentForm() {
                     </div>
                     <div className="form-group">
                       <label className="form-label">Date of Birth *</label>
-                      <input type="date" name="dob" className="form-input" value={formData.dob} onChange={handleChange} />
+                      <input type="date" name="dob" className="form-input" value={formData.dob} onChange={handleChange} required />
                     </div>
                     <div className="form-group">
                       <label className="form-label">Blood Group</label>
@@ -757,7 +887,7 @@ export default function StudentForm() {
                     </div>
                     <div className="form-group">
                       <label className="form-label">Primary Parent Contact Number *</label>
-                      <input type="tel" name="parentContact" className="form-input font-mono font-bold" value={formData.parentContact || formData.fatherPhone} onChange={handleChange} placeholder="+91 98xxx xxxxx" />
+                      <input type="tel" name="parentContact" className="form-input font-mono font-bold" value={formData.parentContact || formData.fatherPhone} onChange={handleChange} placeholder="+91 98xxx xxxxx" required />
                     </div>
                     <div className="form-group">
                       <label className="form-label">Parent Email Address</label>
